@@ -1,0 +1,6 @@
+.zig-cache/
+zig-out/
+.capy-managed.json
+*.retread.bak
+*.retread.tmp
+.retread/

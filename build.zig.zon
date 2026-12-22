@@ -1,0 +1,16 @@
+.{
+    .name = .retread,
+    .version = "0.1.0",
+    .fingerprint = 0x0be358e112345678,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "tests",
+        "docs",
+        "README.md",
+        "LICENSE",
+    },
+}

@@ -75,12 +75,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "retread $GITHUB_REF_NAME" \
-            --notes-file RELEASE_NOTES.md \
-            --verify-tag \
-            dist/retread-linux-x86_64 \
-            dist/SHA256SUMS
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "retread $GITHUB_REF_NAME" \
+              --notes-file RELEASE_NOTES.md
+            gh release upload "$GITHUB_REF_NAME" \
+              dist/retread-linux-x86_64 \
+              dist/SHA256SUMS \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "retread $GITHUB_REF_NAME" \
+              --notes-file RELEASE_NOTES.md \
+              --verify-tag \
+              dist/retread-linux-x86_64 \
+              dist/SHA256SUMS
+          fi
       - name: Verify release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

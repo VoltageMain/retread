@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Show toolchain
+        run: zig version
+      - name: Build release binary
+        run: zig build -Doptimize=ReleaseSafe
+      - name: Unit tests
+        run: zig build test
+      - name: Relax ptrace scope
+        run: sudo sysctl -w kernel.yama.ptrace_scope=0
+      - name: Integration tests
+        run: zig build integration --summary all
+      - name: Stage asset and checksums
+        run: |
+          mkdir -p dist
+          cp zig-out/bin/retread dist/retread-linux-x86_64
+          chmod 755 dist/retread-linux-x86_64
+          cd dist
+          sha256sum retread-linux-x86_64 > SHA256SUMS
+          cat SHA256SUMS
+      - name: Write release notes
+        run: |
+          cat > RELEASE_NOTES.md <<'EOF'
+          retread is a Linux x86_64 multitool for process memory work: scanning, editing, patching, hooking, and injection, driven from a CLI, a batch script language, a terminal interface, and an MCP server for agents.
+
+          Key features:
+
+          - Read and write typed values and raw bytes in a running process.
+          - Ten scan modes, snapshots, diff scans, region filters, and pointer chain search.
+          - File patching with backups, restore, and repeatable patch sets.
+          - Inline hooks with trampoline relocation and GOT hooks, with enable, disable, and remove.
+          - Shellcode and dlopen injection over ptrace with register and stack restore.
+          - Batch scripts for multi-step work with variables and error handling.
+          - Terminal interface with regions, scan, results, addresses, hex, patch, hook, and inject panels.
+          - JSON output on every command, a stable schema, and a JSON-RPC 2.0 MCP server.
+
+          Install:
+
+          ```sh
+          curl -LO https://github.com/VoltageMain/retread/releases/latest/download/retread-linux-x86_64
+          chmod +x retread-linux-x86_64
+          ./retread-linux-x86_64 version
+          ```
+
+          Quick start:
+
+          ```sh
+          retread ps --filter myapp
+          retread attach --pid 4242
+          retread scan --pid 4242 --type u32 --mode exact --value 9001 --json
+          retread write --pid 4242 --addr 0x7f2a10 --type u32 --value 1 --verify --json
+          ```
+
+          Requirements: Linux x86_64 and a kernel with yama or another LSM policy that allows the caller to attach. Same-user targets need `kernel.yama.ptrace_scope` set to 0, or a target started by the caller with scope 1. retread never elevates privileges and never prompts.
+
+          Checksums are in `SHA256SUMS` and cover `retread-linux-x86_64`.
+          EOF
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "retread $GITHUB_REF_NAME" \
+            --notes-file RELEASE_NOTES.md \
+            --verify-tag \
+            dist/retread-linux-x86_64 \
+            dist/SHA256SUMS
+      - name: Verify release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "$GITHUB_REF_NAME" --json tagName,assets,url

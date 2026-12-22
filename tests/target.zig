@@ -162,7 +162,11 @@ fn nowMs() u64 {
     return @as(u64, @intCast(ts.sec)) * 1000 + @as(u64, @intCast(ts.nsec)) / 1_000_000;
 }
 
+const PR_SET_PTRACER = 0x59616d61;
+const PR_SET_PTRACER_ANY: usize = std.math.maxInt(usize);
+
 pub fn main() void {
+    _ = std.os.linux.prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
     ptr_level1 = @intFromPtr(&ptr_target);
     ptr_level2 = @intFromPtr(&ptr_level1);
     print("READY pid={d}\n", .{c.getpid()});

@@ -18,6 +18,8 @@ jobs:
         run: zig version
       - name: Build
         run: zig build
+      - name: Relax ptrace scope
+        run: sudo sysctl -w kernel.yama.ptrace_scope=0
       - name: Unit tests
         run: zig build test
       - name: Integration tests
